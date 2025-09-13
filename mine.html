@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOPE Personality Quiz</title>
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@2/dist/email.min.js"></script>
+  <script>
+    (function(){
+      emailjs.init("YOUR_EMAILJS_USER_ID"); // Replace with your EmailJS user ID
+    })();
+  </script>
+  <style>
+    body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #a1c4fd, #c2e9fb); padding: 20px; min-height: 100vh; display:flex; align-items:center; justify-content:center; }
+    .quiz-container { max-width: 800px; width:100%; background: #fff; padding: 30px; border-radius: 20px; box-shadow: 0 6px 15px rgba(0,0,0,0.15); }
+    h1 { text-align: center; color:#333; }
+    .question { margin-bottom: 20px; }
+    button { padding: 12px 24px; border: none; background: #4CAF50; color: white; border-radius: 8px; cursor: pointer; font-size:16px; }
+    button:hover { background: #45a049; }
+    .result { text-align: center; margin-top: 40px; display:none; padding:20px; border-radius:20px; background: linear-gradient(135deg, #fdfbfb, #ebedee); box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+    .character { font-size: 120px; animation: pop 1s ease forwards, float 3s ease-in-out infinite; margin-bottom:20px; }
+    @keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    #personalityTitle { font-size: 28px; color:#222; margin-bottom:10px; }
+    #personalityDesc { font-size: 18px; color:#444; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>DOPE Personality Quiz</h1>
+    <form id="quizForm">
+      <label>First Name: <input type="text" name="firstName" required></label><br><br>
+      <label>Last Name: <input type="text" name="lastName" required></label><br><br>
+
+      <!-- 20 situational questions -->
+      <div id="questions"></div>
+
+      <div style="text-align:center; margin-top:20px;">
+        <button type="submit">Submit</button>
+      </div>
+    </form>
+
+    <div class="result" id="resultBox">
+      <div id="character" class="character"></div>
+      <h2 id="personalityTitle"></h2>
+      <p id="personalityDesc"></p>
+    </div>
+  </div>
+
+<script>
+  // Situational questions with mapped answers
+  const questions = [
+    { q:"At a team meeting, everyone is talking over each other. You would most likely:", options:["Try to calm everyone and bring harmony","Take notes and wait for your turn to share facts","Crack a joke to lighten the mood","Speak loudly to take control"] },
+    { q:"You’re given a new project with little instruction. You would:", options:["Ask colleagues for support and guidance","Research and organize a detailed plan","Brainstorm creative ideas with the group","Take immediate action and lead the way"] },
+    { q:"Your friend is upset about a mistake at work. You would:", options:["Listen patiently and reassure them","Help analyze what went wrong and find solutions","Cheer them up with humor or fun","Tell them to move on and focus on results"] },
+    { q:"During a group activity, the team can’t agree on how to proceed. You would:", options:["Suggest a compromise so everyone feels heard","Gather data and propose the most logical option","Motivate everyone with an enthusiastic pitch","Decide quickly and push the team forward"] },
+    { q:"You are asked to present in front of a large audience. You would:", options:["Feel nervous but focus on doing your best for the team","Prepare detailed slides and rehearse carefully","Get excited to engage and entertain the crowd","Speak with confidence and authority to impress"] },
+    { q:"A co-worker misses their deadline, affecting your work. You would:", options:["Offer to help them catch up","Re-check the timeline and adjust your tasks","Lighten the mood so they don’t feel bad","Confront them and demand accountability"] },
+    { q:"Your boss asks you to lead a new team. You would:", options:["Make sure everyone feels included and comfortable","Set clear guidelines and processes before starting","Bring energy and make the work fun","Assign roles quickly and focus on results"] },
+    { q:"When learning something new, you prefer to:", options:["Work with a mentor or supportive group","Read instructions and study carefully","Learn through interactive activities or role play","Jump in and figure it out as you go"] },
+    { q:"You are planning a weekend outing with friends. You would:", options:["Ask what everyone prefers and go with the majority","Plan the schedule, routes, and budget","Suggest exciting and fun activities","Decide on the best option and convince the group"] },
+    { q:"A conflict arises in your family. You would:", options:["Try to mediate and keep peace","Analyze both sides before giving advice","Crack jokes or lighten the mood to ease tension","Take charge and enforce a decision"] },
+    { q:"Your colleague comes up with an unrealistic idea. You would:", options:["Politely acknowledge their effort and suggest adjustments","Point out flaws and explain why it may not work","Encourage their creativity and add fun twists","Shut it down and push for a practical approach"] },
+    { q:"You are part of a big community event. You would most likely:", options:["Volunteer to help where needed quietly","Work on organizing the logistics","Be on stage or engage with people directly","Lead a team to ensure everything gets done"] },
+    { q:"Someone criticizes your work. You would:", options:["Feel hurt but listen carefully","Analyze the feedback and make improvements","Brush it off and laugh about it","Defend your work strongly"] },
+    { q:"When faced with a sudden change of plans, you would:", options:["Adjust calmly to keep everyone comfortable","Re-check details and find an alternative plan","Treat it as exciting and spontaneous","Take quick control and redirect the group"] },
+    { q:"Your teacher/boss praises you in front of others. You would:", options:["Smile modestly and feel appreciated","Note what worked so you can repeat it","Soak in the spotlight and enjoy it","Feel proud and motivated to achieve more"] },
+    { q:"If you were running a business, you would focus on:", options:["Building strong customer relationships","Ensuring accuracy and efficiency","Marketing and attracting attention","Driving profits and expansion quickly"] },
+    { q:"When a deadline is tight, you prefer to:", options:["Ask for help and teamwork","Break the task into steps and manage time carefully","Add energy and fun to keep morale high","Push through forcefully to get it done"] },
+    { q:"In your group of friends, you are usually the one who:", options:["Listens and supports everyone","Plans the details and keeps things organized","Starts conversations and entertains","Makes decisions and sets direction"] },
+    { q:"When making a big decision, you usually:", options:["Consider how it will affect relationships","Gather facts and think logically","Go with your excitement and passion","Choose quickly and confidently"] },
+    { q:"At a party, you are most likely to:", options:["Stay close to people you know and chat quietly","Observe, maybe help organize or clean up","Dance, tell stories, and meet new people","Lead games or make announcements"] }
+  ];
+
+  const qContainer = document.getElementById("questions");
+  questions.forEach((item,i)=>{
+    const div = document.createElement("div");
+    div.className = "question";
+    div.innerHTML = `<p>${i+1}. ${item.q}</p>`;
+    item.options.forEach((opt,j)=>{
+      div.innerHTML += `<label><input type=\"radio\" name=\"q${i}\" value=\"${j}\" required> ${opt}</label><br>`;
+    });
+    qContainer.appendChild(div);
+  });
+
+  document.getElementById("quizForm").addEventListener("submit", function(e){
+    e.preventDefault();
+
+    let scores = { Dove:0, Owl:0, Peacock:0, Eagle:0 };
+    questions.forEach((q,i)=>{
+      const val = document.querySelector(`input[name='q${i}']:checked`).value;
+      if(val==0) scores.Dove++;
+      if(val==1) scores.Owl++;
+      if(val==2) scores.Peacock++;
+      if(val==3) scores.Eagle++;
+    });
+
+    let personality = Object.keys(scores).reduce((a,b)=> scores[a]>scores[b]?a:b);
+
+    const descriptions = {
+      Dove: "You are compassionate, patient, and value harmony. You are a peacemaker who thrives on building relationships.",
+      Owl: "You are analytical, detail-oriented, and value logic. You seek precision and structure in everything you do.",
+      Peacock: "You are social, expressive, and optimistic. You love to inspire, entertain, and bring joy to others.",
+      Eagle: "You are bold, decisive, and ambitious. You are a natural leader who thrives on challenges and results."
+    };
+
+    const icons = { Dove:"🕊️", Owl:"🦉", Peacock:"🦚", Eagle:"🦅" };
+
+    document.getElementById("character").textContent = icons[personality];
+    document.getElementById("personalityTitle").textContent = personality;
+    document.getElementById("personalityDesc").textContent = descriptions[personality];
+    document.getElementById("resultBox").style.display = "block";
+    document.getElementById("quizForm").style.display = "none";
+const answers = [];
+questions.forEach((q, i) => {
+  const val = document.querySelector(`input[name='q${i}']:checked`).value;
+  answers.push(q.options[val]);
+});
+
+fetch("YOUR_GOOGLE_APPS_SCRIPT_URL", {
+  method: "POST",
+  body: JSON.stringify({
+    firstName: formData.get("firstName"),
+    lastName: formData.get("lastName"),
+    personality: personality,
+    description: descriptions[personality],
+    answers: answers
+  })
+});
+
+    // Send result via EmailJS
+    const formData = new FormData(this);
+    const name = formData.get("firstName") + " " + formData.get("lastName");
+    emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", {
+      name: name,
+      personality: personality,
+      description: descriptions[personality]
+    }).then(()=>{
+      alert("Result sent to email!");
+    });
+  });
+</script>
+</body>
+</html>
